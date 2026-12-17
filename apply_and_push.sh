@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 set -e
 
-# === 1. تعديل index.html لإضافة زر المشاركة ===
+echo "🔧 1. إضافة زر المشاركة إلى index.html..."
 python3 -c "
 p='index.html'; s=open(p).read()
 if 'btnShare' not in s:
@@ -13,7 +13,7 @@ open(p,'w').write(s)
 print('✅ index.html محدث')
 "
 
-# === 2. تعديل app.js لإضافة دالة المشاركة ===
+echo "🔧 2. إضافة دالة المشاركة إلى app.js..."
 python3 -c "
 p='app.js'; s=open(p).read()
 if 'shareApp' not in s:
@@ -34,22 +34,11 @@ open(p,'w').write(s)
 print('✅ app.js محدث')
 "
 
-# === 3. تنسيق زر المشاركة ===
-python3 -c "
-p='style.css'; s=open(p).read()
-if '.btn-share' not in s:
-    s += '''
-.btn-share { background: #0ea5e9; color: #fff; }
-'''
-open(p,'w').write(s)
-print('✅ style.css محدث')
-"
-
-# === 4. ربط Git ودفع التحديث ===
+echo "🔧 3. تحديث Git والدفع إلى GitHub..."
 git init 2>/dev/null || true
 git add .
-git commit -m "AI: add share button" || echo "لا يوجد تغييرات"
+git commit -m "AI: add share button" || echo "لا يوجد تغييرات جديدة"
 git branch -M main
 git push -u origin main
 
-echo "🚀 تم الدفع إلى GitHub — Vercel سينشر تلقائياً"
+echo "🚀 تم الدفع إلى GitHub — Vercel سينشر التحديث تلقائياً خلال دقيقة"
