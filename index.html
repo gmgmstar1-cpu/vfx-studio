@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>VFX Studio AI - محرر الفيديو الذكي</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- الشريط العلوي -->
+  <header class="top-bar">
+    <div class="brand">
+      <span class="brand-icon">⚡</span>
+      <div class="brand-text">VFX <span>STUDIO</span> <small>AI</small></div>
+    </div>
+    <div class="top-actions">
+      <button id="btnProjects" class="icon-btn" title="المشاريع">📁</button>
+      <button id="btnPro" class="btn-gold">👑 Pro</button>
+    </div>
+  </header>
+
+  <!-- منطقة المعاينة الرئيسية -->
+  <main class="stage">
+    <div class="video-wrapper" id="videoWrapper">
+      <video id="videoPreview" playsinline></video>
+      <div id="textOverlay" class="text-overlay"></div>
+      <div id="aiBadge" class="ai-badge">✨ AI Ready</div>
+      <div id="emptyState" class="empty-state">
+        <div class="empty-icon">🎬</div>
+        <p>اضغط لاستيراد فيديو من هاتفك</p>
+      </div>
+    </div>
+
+    <!-- شريط الوقت والتحكم -->
+    <div class="playback-bar">
+      <button id="btnPlay" class="play-btn">▶</button>
+      <span id="timeDisplay" class="time-display">00:00 / 00:00</span>
+      <input type="range" id="seekBar" class="seek-bar" min="0" max="100" value="0">
+    </div>
+  </main>
+
+  <!-- لوحة وكيل الذكاء الاصطناعي -->
+  <section class="ai-panel">
+    <div class="ai-header">
+      <span>🤖 مدير المونتاج الذكي (AI Agent)</span>
+      <span class="ai-status" id="aiStatus">جاهز</span>
+    </div>
+    <div class="ai-chat" id="aiChat">
+      <div class="ai-msg bot">مرحباً! اكتب أمرك مثل: "حوّل الفيديو لأبيض وأسود" أو "أضف عنوان: عرض خاص"</div>
+    </div>
+    <div class="ai-input-row">
+      <input type="text" id="aiInput" placeholder="اكتب أمر المونتاج بالعربية...">
+      <button id="aiSend" class="btn-gold">إرسال</button>
+    </div>
+    <div class="quick-prompts">
+      <button class="chip" data-prompt="أبيض وأسود سينمائي">🎞️ أبيض وأسود</button>
+      <button class="chip" data-prompt="أضف فلتر نيون">🌈 نيون</button>
+      <button class="chip" data-prompt="أضف عنوان: لايك وشير">🔤 عنوان</button>
+      <button class="chip" data-prompt="قص أول 3 ثواني">✂️ قص 3 ثواني</button>
+    </div>
+  </section>
+
+  <!-- أدوات المونتاج السفلية -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-tab="media">🎬<span>وسائط</span></button>
+    <button class="nav-item" data-tab="text">🔤<span>نص</span></button>
+    <button class="nav-item" data-tab="filter">✨<span>فلاتر</span></button>
+    <button class="nav-item" data-tab="audio">🎵<span>صوت</span></button>
+    <button class="nav-item" data-tab="export">📤<span>تصدير</span></button>
+  </nav>
+
+  <!-- لوحة الأدوات المنبثقة -->
+  <div class="tool-sheet" id="toolSheet">
+    <div class="sheet-handle"></div>
+    <div id="sheetContent" class="sheet-content"></div>
+  </div>
+
+  <!-- إشعار -->
+  <div id="toast" class="toast"></div>
+
+  <!-- مدخلات مخفية -->
+  <input type="file" id="fileInput" accept="video/*" hidden>
+  <input type="file" id="audioInput" accept="audio/*" hidden>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
