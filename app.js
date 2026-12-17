@@ -285,3 +285,15 @@ document.getElementById('btnShare')?.addEventListener('click', () => {
   if (navigator.share) navigator.share({ title: 'VFX Studio', url: location.href });
   else { navigator.clipboard.writeText(location.href); showToast('تم نسخ الرابط'); }
 });
+
+// === زر المشاركة ===
+function shareApp() {
+  const url = location.href;
+  if (navigator.share) {
+    navigator.share({ title: 'VFX Studio AI', text: 'جرّب محرر الفيديو الذكي', url });
+  } else {
+    navigator.clipboard.writeText(url);
+    showToast('تم نسخ الرابط للمشاركة');
+  }
+}
+document.getElementById('btnShare')?.addEventListener('click', shareApp);
