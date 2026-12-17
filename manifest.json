@@ -1,0 +1,11 @@
+{
+  "name": "VFX Studio AI",
+  "short_name": "VFX Studio",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#f5b700",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": []
+}

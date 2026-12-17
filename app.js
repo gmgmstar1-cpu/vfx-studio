@@ -1,113 +1,68 @@
 const state = {
-  videoLoaded: false,
-  duration: 0,
-  trimStart: 0,
-  trimEnd: 0,
-  filter: 'none',
-  text: '',
-  textColor: '#ffffff',
-  audioUrl: null,
-  exportsUsed: 0,
-  isPlaying: false,
-  plan: 'free',
-  supabase: null,
-  aiApiKey: '' // اختياري: ضع مفتاح Gemini هنا لتشغيل AI حقيقي
+  videoLoaded: false, duration: 0, trimStart: 0, trimEnd: 0,
+  filter: 'none', text: '', textColor: '#ffffff', speed: 1,
+  exportsUsed: 0, plan: 'free', user: null, exportsLimit: 3
 };
-
 const $ = id => document.getElementById(id);
-const video = $('videoPreview');
-const videoWrapper = $('videoWrapper');
-const textOverlay = $('textOverlay');
-const emptyState = $('emptyState');
-const fileInput = $('fileInput');
-const audioInput = $('audioInput');
-const btnPlay = $('btnPlay');
-const seekBar = $('seekBar');
-const timeDisplay = $('timeDisplay');
-const aiInput = $('aiInput');
-const aiChat = $('aiChat');
-const aiStatus = $('aiStatus');
-const toolSheet = $('toolSheet');
-const sheetContent = $('sheetContent');
-const toast = $('toast');
+const video = $('videoPreview'), videoWrapper = $('videoWrapper'), textOverlay = $('textOverlay');
+const emptyState = $('emptyState'), fileInput = $('fileInput'), audioInput = $('audioInput');
+const btnPlay = $('btnPlay'), seekBar = $('seekBar'), timeDisplay = $('timeDisplay');
+const aiInput = $('aiInput'), aiChat = $('aiChat'), aiStatus = $('aiStatus');
+const toolSheet = $('toolSheet'), sheetContent = $('sheetContent'), toast = $('toast');
+const exportOverlay = $('exportOverlay'), progressFill = $('exportProgressFill'), exportPercent = $('exportPercent');
 
-// أدوات مساعدة
 function showToast(msg) {
-  toast.textContent = msg;
-  toast.classList.add('show');
-  clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+  toast.textContent = msg; toast.classList.add('show');
+  clearTimeout(window._t); window._t = setTimeout(() => toast.classList.remove('show'), 2200);
 }
 function fmt(sec) {
   sec = Math.max(0, Math.floor(sec || 0));
-  const m = String(Math.floor(sec / 60)).padStart(2, '0');
-  const s = String(sec % 60).padStart(2, '0');
-  return `${m}:${s}`;
+  return `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;
 }
 function updateTimeUI() {
   timeDisplay.textContent = `${fmt(video.currentTime)} / ${fmt(state.duration)}`;
-  if (state.duration > 0) {
-    seekBar.value = (video.currentTime / state.duration) * 100;
-  }
+  if (state.duration > 0) seekBar.value = (video.currentTime / state.duration) * 100;
 }
 
-// 1. استيراد الفيديو
-videoWrapper.addEventListener('click', () => {
-  if (!state.videoLoaded) fileInput.click();
-});
-$('btnProjects').addEventListener('click', () => {
-  if (!state.videoLoaded) fileInput.click();
-  else showToast('المشاريع المحفوظة قريباً');
-});
-
+videoWrapper.addEventListener('click', () => { if (!state.videoLoaded) fileInput.click(); });
 fileInput.addEventListener('change', e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const url = URL.createObjectURL(file);
-  video.src = url;
-  video.load();
+  const file = e.target.files[0]; if (!file) return;
+  video.src = URL.createObjectURL(file); video.load();
   video.onloadedmetadata = () => {
-    state.videoLoaded = true;
-    state.duration = video.duration;
-    state.trimStart = 0;
-    state.trimEnd = video.duration;
+    state.videoLoaded = true; state.duration = video.duration;
+    state.trimStart = 0; state.trimEnd = video.duration;
     emptyState.style.display = 'none';
+    video.playbackRate = state.speed;
     updateTimeUI();
-    addAiMsg('bot', `تم تحميل الفيديو (${fmt(state.duration)}). جاهز لأوامرك!`);
-    showToast('تم استيراد الفيديو بنجاح');
+    addAiMsg('bot', `تم تحميل الفيديو (${fmt(state.duration)}). اضغط ✨ مونتاج ذكي!`);
+    showToast('تم استيراد الفيديو');
   };
 });
 
-// 2. التحكم بالتشغيل
 btnPlay.addEventListener('click', () => {
   if (!state.videoLoaded) return showToast('استورد فيديو أولاً');
-  if (video.paused) {
-    video.currentTime = state.trimStart;
-    video.play();
-    btnPlay.textContent = '⏸';
-  } else {
-    video.pause();
-    btnPlay.textContent = '▶';
-  }
+  if (video.paused) { video.currentTime = state.trimStart; video.play(); btnPlay.textContent = '⏸'; }
+  else { video.pause(); btnPlay.textContent = '▶'; }
 });
 video.addEventListener('timeupdate', () => {
   updateTimeUI();
   if (state.videoLoaded && video.currentTime >= state.trimEnd) {
-    video.pause();
-    btnPlay.textContent = '▶';
-    video.currentTime = state.trimStart;
+    video.pause(); btnPlay.textContent = '▶'; video.currentTime = state.trimStart;
   }
 });
-video.addEventListener('ended', () => {
-  btnPlay.textContent = '▶';
-  state.isPlaying = false;
-});
 seekBar.addEventListener('input', () => {
-  if (!state.videoLoaded) return;
-  video.currentTime = (seekBar.value / 100) * state.duration;
+  if (state.videoLoaded) video.currentTime = (seekBar.value / 100) * state.duration;
+});
+$('btnSpeed').addEventListener('click', () => {
+  const speeds = [0.5, 1, 1.5, 2];
+  const idx = (speeds.indexOf(state.speed) + 1) % speeds.length;
+  state.speed = speeds[idx];
+  video.playbackRate = state.speed;
+  $('btnSpeed').textContent = state.speed + 'x';
+  showToast('السرعة: ' + state.speed + 'x');
 });
 
-// 3. فتح لوحة الأدوات السفلية
+// لوحة الأدوات
 document.querySelectorAll('.nav-item').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
@@ -117,21 +72,18 @@ document.querySelectorAll('.nav-item').forEach(btn => {
     else if (tab === 'text') openTextSheet();
     else if (tab === 'filter') openFilterSheet();
     else if (tab === 'audio') audioInput.click();
+    else if (tab === 'ratio') openRatioSheet();
     else if (tab === 'export') openExportSheet();
   });
 });
-
-function openSheet(html) {
-  sheetContent.innerHTML = html;
-  toolSheet.classList.add('open');
-}
+function openSheet(html) { sheetContent.innerHTML = html; toolSheet.classList.add('open'); }
 function closeSheet() { toolSheet.classList.remove('open'); }
+toolSheet.addEventListener('click', e => { if (e.target === toolSheet) closeSheet(); });
 
-// لوحة النص
 function openTextSheet() {
   openSheet(`
-    <label>نص العنوان (يظهر أسفل الفيديو):</label>
-    <input type="text" id="sheetText" value="${state.text}" placeholder="اكتب العنوان هنا...">
+    <label>نص العنوان:</label>
+    <input type="text" id="sheetText" value="${state.text}" placeholder="اكتب العنوان...">
     <label>اللون:</label>
     <select id="sheetColor">
       <option value="#ffffff">أبيض</option>
@@ -143,16 +95,12 @@ function openTextSheet() {
   `);
   $('sheetColor').value = state.textColor;
   $('applyTextBtn').onclick = () => {
-    state.text = $('sheetText').value;
-    state.textColor = $('sheetColor').value;
-    textOverlay.textContent = state.text;
-    textOverlay.style.color = state.textColor;
-    closeSheet();
-    showToast('تم تحديث النص');
+    state.text = $('sheetText').value; state.textColor = $('sheetColor').value;
+    textOverlay.textContent = state.text; textOverlay.style.color = state.textColor;
+    closeSheet(); showToast('تم تحديث النص');
   };
 }
 
-// لوحة الفلاتر
 const FILTERS = [
   { name: 'بدون', css: 'none' },
   { name: 'سينمائي', css: 'contrast(1.2) saturate(1.1) sepia(10%)' },
@@ -163,152 +111,131 @@ const FILTERS = [
 ];
 function openFilterSheet() {
   openSheet(`
-    <label>اختر فلتر الفيديو:</label>
+    <label>اختر فلتر:</label>
     <div class="filter-grid">
       ${FILTERS.map(f => `<div class="filter-card ${state.filter === f.css ? 'active' : ''}" data-css="${f.css}">${f.name}</div>`).join('')}
     </div>
   `);
   document.querySelectorAll('.filter-card').forEach(card => {
     card.onclick = () => {
-      state.filter = card.dataset.css;
-      video.style.filter = state.filter;
-      openFilterSheet();
-      showToast('تم تطبيق الفلتر');
+      state.filter = card.dataset.css; video.style.filter = state.filter;
+      openFilterSheet(); showToast('تم تطبيق الفلتر');
     };
   });
 }
 
-// 4. وكيل الذكاء الاصطناعي (AI Agent)
-function addAiMsg(role, text) {
-  const div = document.createElement('div');
-  div.className = `ai-msg ${role}`;
-  div.textContent = text;
-  aiChat.appendChild(div);
-  aiChat.scrollTop = aiChat.scrollHeight;
+function openRatioSheet() {
+  openSheet(`
+    <label>أبعاد الفيديو:</label>
+    <select id="ratioSelect">
+      <option value="auto">تلقائي (كما هو)</option>
+      <option value="9:16">9:16 (TikTok/Reels)</option>
+      <option value="16:9">16:9 (YouTube)</option>
+      <option value="1:1">1:1 (Instagram)</option>
+    </select>
+    <button class="btn-gold" id="applyRatio" style="padding:10px;">تطبيق</button>
+  `);
+  $('applyRatio').onclick = () => {
+    const val = $('ratioSelect').value;
+    if (val === 'auto') { video.style.objectFit = 'contain'; videoWrapper.style.aspectRatio = 'auto'; }
+    else { videoWrapper.style.aspectRatio = val.replace(':', '/'); video.style.objectFit = 'cover'; }
+    closeSheet(); showToast('تم ضبط الأبعاد: ' + val);
+  };
 }
 
-async function askAI(userText) {
-  // إذا لا يوجد مفتاح API، نستخدم محرك قواعد محلي ذكي
-  if (!state.aiApiKey) {
-    return localAgent(userText);
-  }
-  try {
-    aiStatus.textContent = 'يفكر...';
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${state.aiApiKey}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: `أنت وكيل مونتاج فيديو. أعد JSON فقط بالحقول: filter (نص CSS للفلتر), text (نص العنوان), trimStart (ثواني), trimEnd (ثواني). أمر المستخدم: ${userText}` }] }]
-      })
-    });
-    const data = await res.json();
-    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-    const jsonMatch = raw.match(/\{[\s\S]*\}/);
-    const action = JSON.parse(jsonMatch ? jsonMatch[0] : '{}');
-    applyAgentAction(action);
-    aiStatus.textContent = 'جاهز';
-    return 'تم تنفيذ الأمر عبر الذكاء الاصطناعي';
-  } catch (err) {
-    aiStatus.textContent = 'خطأ';
-    return localAgent(userText);
-  }
+// AI Agent + المونتاج الذكي
+function addAiMsg(role, text) {
+  const div = document.createElement('div');
+  div.className = `ai-msg ${role}`; div.textContent = text;
+  aiChat.appendChild(div); aiChat.scrollTop = aiChat.scrollHeight;
+}
+function applyFilter(css) { state.filter = css; video.style.filter = css; }
+function applyText(txt, color = '#ffffff') {
+  state.text = txt; state.textColor = color;
+  textOverlay.textContent = txt; textOverlay.style.color = color;
 }
 
 function localAgent(cmd) {
   cmd = cmd.toLowerCase();
-  let msg = 'تم تنفيذ الأمر: ';
-  if (cmd.includes('أبيض') || cmd.includes('اسود') || cmd.includes('أسود')) {
-    state.filter = 'grayscale(100%) contrast(1.2)';
-    video.style.filter = state.filter;
-    msg += 'تحويل لأبيض وأسود';
-  } else if (cmd.includes('نيون') || cmd.includes('ملون')) {
-    state.filter = 'hue-rotate(90deg) saturate(1.6)';
-    video.style.filter = state.filter;
-    msg += 'تطبيق فلتر نيون';
-  } else if (cmd.includes('سينمائي')) {
-    state.filter = 'contrast(1.2) saturate(1.1) sepia(10%)';
-    video.style.filter = state.filter;
-    msg += 'تطبيق فلتر سينمائي';
-  } else if (cmd.includes('عنوان') || cmd.includes('نص')) {
-    const match = cmd.match(/[:：]\s*(.+)/);
-    state.text = match ? match[1].trim() : 'عنوان جديد';
-    textOverlay.textContent = state.text;
-    msg += `إضافة نص "${state.text}"`;
-  } else if (cmd.includes('قص') || cmd.includes('احذف')) {
-    const secMatch = cmd.match(/(\d+)\s*(ثانية|ثواني|ث)/);
-    const sec = secMatch ? parseInt(secMatch[1]) : 3;
-    if (state.videoLoaded) {
-      state.trimStart = Math.min(sec, state.duration - 1);
-      msg += `قص أول ${sec} ثواني`;
-    }
-  } else if (cmd.includes('شغل') || cmd.includes('تشغيل')) {
-    video.play();
-    msg += 'تشغيل الفيديو';
-  } else if (cmd.includes('ايقاف') || cmd.includes('إيقاف')) {
-    video.pause();
-    msg += 'إيقاف الفيديو';
-  } else {
-    msg = 'لم أفهم الأمر تماماً، جرب: "أبيض وأسود"، "أضف عنوان: مرحبا"، "قص 3 ثواني"';
+  let msg = 'تم: ';
+  if (cmd.includes('سينمائي')) { applyFilter('contrast(1.2) saturate(1.1) sepia(10%)'); msg += 'فلتر سينمائي '; }
+  if (cmd.includes('أبيض') || cmd.includes('اسود') || cmd.includes('أسود')) { applyFilter('grayscale(100%) contrast(1.2)'); msg += 'أبيض وأسود '; }
+  if (cmd.includes('نيون') || cmd.includes('ملون')) { applyFilter('hue-rotate(90deg) saturate(1.6)'); msg += 'نيون '; }
+  if (cmd.includes('عنوان') || cmd.includes('نص')) {
+    const m = cmd.match(/[:：]\s*(.+)/);
+    applyText(m ? m[1].trim() : 'عرض خاص'); msg += `عنوان "${state.text}" `;
   }
-  return msg;
+  if (cmd.includes('قص') || cmd.includes('احذف')) {
+    const m = cmd.match(/(\d+)/);
+    const sec = m ? parseInt(m[1]) : 3;
+    state.trimStart = Math.min(sec, state.duration - 1);
+    msg += `قص ${sec} ثواني `;
+  }
+  if (cmd.includes('سرعة')) {
+    const m = cmd.match(/(\d+(\.\d+)?)/);
+    state.speed = m ? parseFloat(m[1]) : 2;
+    video.playbackRate = state.speed; $('btnSpeed').textContent = state.speed + 'x';
+    msg += `سرعة ${state.speed}x `;
+  }
+  if (cmd.includes('شغل') || cmd.includes('تشغيل')) { video.play(); msg += 'تشغيل '; }
+  if (cmd.includes('ايقاف') || cmd.includes('إيقاف')) { video.pause(); msg += 'إيقاف '; }
+  return msg === 'تم: ' ? 'جرب: "سينمائي + عنوان: عرض خاص" أو "قص 3 ثواني" أو "سرعة 2x"' : msg;
 }
 
-function applyAgentAction(action) {
-  if (action.filter) {
-    state.filter = action.filter;
-    video.style.filter = state.filter;
-  }
-  if (action.text) {
-    state.text = action.text;
-    textOverlay.textContent = state.text;
-  }
-  if (typeof action.trimStart === 'number') state.trimStart = action.trimStart;
-  if (typeof action.trimEnd === 'number' && action.trimEnd > 0) state.trimEnd = action.trimEnd;
+async function askAI(userText) {
+  return localAgent(userText); // يعمل محلياً بدون إنترنت
 }
-
 async function handleAiSend(promptText) {
-  const text = promptText || aiInput.value.trim();
-  if (!text) return;
-  addAiMsg('user', text);
-  aiInput.value = '';
-  const reply = await askAI(text);
-  addAiMsg('bot', reply);
+  const text = promptText || aiInput.value.trim(); if (!text) return;
+  addAiMsg('user', text); aiInput.value = '';
+  const reply = await askAI(text); addAiMsg('bot', reply);
 }
 $('aiSend').addEventListener('click', () => handleAiSend());
 aiInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleAiSend(); });
-document.querySelectorAll('.chip').forEach(chip => {
-  chip.addEventListener('click', () => handleAiSend(chip.dataset.prompt));
+document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => handleAiSend(c.dataset.prompt)));
+
+// زر المونتاج الذكي (One-Click)
+$('btnAiSmart').addEventListener('click', () => {
+  if (!state.videoLoaded) return showToast('استورد فيديو أولاً!');
+  aiStatus.textContent = 'يحلل...';
+  setTimeout(() => {
+    applyFilter('contrast(1.2) saturate(1.1) sepia(10%)');
+    applyText('✨ عرض خاص', '#f5b700');
+    state.trimStart = Math.min(3, state.duration - 1);
+    state.speed = 1;
+    video.playbackRate = 1;
+    $('btnSpeed').textContent = '1x';
+    aiStatus.textContent = 'جاهز';
+    addAiMsg('bot', 'تم المونتاج الذكي: فلتر سينمائي + عنوان تلقائي + قص أول 3 ثواني ✨');
+    showToast('✨ المونتاج الذكي جاهز!');
+  }, 800);
 });
 
-// 5. الصوت (خلفية)
-audioInput.addEventListener('change', e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  state.audioUrl = URL.createObjectURL(file);
-  showToast('تم اختيار الصوت (سيُدمج عند التصدير)');
-});
-
-// 6. لوحة التصدير مع حصة مجانية
+// التصدير مع شريط التقدم
 function openExportSheet() {
   openSheet(`
-    <label>حالة الحساب: ${state.plan === 'free' ? 'مجاني (3 تصديرات)' : 'Pro 👑'}</label>
-    <p style="font-size:12px;color:#aaa;">سيتم تصدير المقطع من ${fmt(state.trimStart)} إلى ${fmt(state.trimEnd)} مع الفلتر والنص.</p>
-    <button class="btn-gold" id="confirmExport" style="padding:10px;">بدء التصدير (WebM/MP4)</button>
+    <label>المدة المحددة: ${fmt(state.trimStart)} إلى ${fmt(state.trimEnd)}</label>
+    <p style="font-size:12px;color:#aaa;">سيتم تصدير الفيديو مع الفلتر والنص والسرعة.</p>
+    <button class="btn-gold" id="confirmExport" style="padding:10px;">بدء التصدير (MP4/WebM)</button>
   `);
   $('confirmExport').onclick = startExport;
 }
 
 function startExport() {
   if (!state.videoLoaded) return showToast('استورد فيديو أولاً');
-  if (state.plan === 'free' && state.exportsUsed >= 3) {
-    return showToast('انتهت التصديرات المجانية! رقِّ إلى Pro');
+  if (state.plan === 'free' && state.exportsUsed >= state.exportsLimit) {
+    return showToast('انتهت الحصة المجانية! رقِّ إلى Pro');
   }
   closeSheet();
-  showToast('جاري التصدير... قد يستغرق وقتاً');
+  exportOverlay.classList.remove('hidden');
+  progressFill.style.width = '0%';
+  exportPercent.textContent = '0%';
+
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   canvas.width = video.videoWidth || 720;
   canvas.height = video.videoHeight || 1280;
+
   const stream = canvas.captureStream(30);
   const recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' });
   const chunks = [];
@@ -317,22 +244,29 @@ function startExport() {
     const blob = new Blob(chunks, { type: 'video/webm' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url;
-    a.download = `vfx_studio_${Date.now()}.webm`;
-    a.click();
+    a.href = url; a.download = `vfx_${Date.now()}.webm`; a.click();
     state.exportsUsed++;
-    showToast('تم التصدير بنجاح!');
-    addAiMsg('bot', 'تم تصدير الفيديو بنجاح.');
+    exportOverlay.classList.add('hidden');
+    showToast('تم التصدير بنجاح! 🎉');
+    addAiMsg('bot', '✅ تم تصدير الفيديو.');
   };
+
   video.currentTime = state.trimStart;
   video.muted = true;
   video.play();
   recorder.start();
+
+  const totalDuration = state.trimEnd - state.trimStart;
+
   function loop() {
-    if (video.currentTime >= state.trimEnd || video.ended) {
-      recorder.stop();
-      return;
+    const current = video.currentTime - state.trimStart;
+    if (current >= totalDuration || video.ended) {
+      recorder.stop(); return;
     }
+    const pct = Math.min(100, Math.round((current / totalDuration) * 100));
+    progressFill.style.width = pct + '%';
+    exportPercent.textContent = pct + '%';
+
     ctx.filter = state.filter;
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     if (state.text) {
@@ -347,17 +281,7 @@ function startExport() {
   loop();
 }
 
-// 7. زر Pro
-$('btnPro').addEventListener('click', () => {
-  showToast('الترقية إلى Pro: 9$ شهرياً (قريباً عبر الدفع)');
+document.getElementById('btnShare')?.addEventListener('click', () => {
+  if (navigator.share) navigator.share({ title: 'VFX Studio', url: location.href });
+  else { navigator.clipboard.writeText(location.href); showToast('تم نسخ الرابط'); }
 });
-
-// إغلاق اللوحة عند السحب لأسفل
-toolSheet.addEventListener('click', e => {
-  if (e.target === toolSheet) closeSheet();
-});
-
-// تهيئة Supabase
-if (window.APP_CONFIG && window.APP_CONFIG.supabaseUrl.includes('supabase.co')) {
-  state.supabase = supabase.createClient(window.APP_CONFIG.supabaseUrl, window.APP_CONFIG.supabaseKey);
-}
