@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>VFX Studio AI - محرر الفيديو الاحترافي</title>
+  <title>VFX Studio AI Pro</title>
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -11,65 +11,59 @@
   <header class="top-bar">
     <div class="brand" id="brandHome">
       <span class="brand-icon">⚡</span>
-      <div class="brand-text">VFX <span>STUDIO</span> <small>AI</small></div>
+      <div class="brand-text">VFX <span>STUDIO</span> <small>PRO</small></div>
     </div>
     <div class="top-actions">
-      <button id="btnAiSmart" class="btn-ai">✨ مونتاج ذكي</button>
-      <button id="btnShare" class="btn-gold">📤 مشاركة</button>
-<button id="btnPro" class="btn-gold">👑 Pro</button>
+      <button id="btnUndo" class="icon-btn" title="تراجع">↩️</button>
+      <button id="btnRedo" class="icon-btn" title="إعادة">↪️</button>
+      <button id="btnAiSmart" class="btn-ai">✨ ذكي</button>
+      <button id="btnShare" class="btn-gold">📤</button>
     </div>
   </header>
 
   <main class="stage">
     <div class="video-wrapper" id="videoWrapper">
       <video id="videoPreview" playsinline></video>
-      <div id="textOverlay" class="text-overlay"></div>
-      <div id="aiBadge" class="ai-badge">✨ AI Ready</div>
+      <div id="textOverlay" class="text-overlay draggable"></div>
       <div id="emptyState" class="empty-state">
         <div class="empty-icon">🎬</div>
         <p>اضغط لاستيراد فيديو من هاتفك</p>
       </div>
-      <!-- شريط تقدم التصدير -->
       <div id="exportOverlay" class="export-overlay hidden">
         <div class="export-box">
-          <div class="export-title">جاري تصدير الفيديو...</div>
+          <div class="export-title">جاري التصدير...</div>
           <div class="progress-bar"><div id="exportProgressFill" class="progress-fill"></div></div>
           <div id="exportPercent" class="export-percent">0%</div>
         </div>
       </div>
     </div>
 
-    <div class="playback-bar">
-      <button id="btnPlay" class="play-btn">▶</button>
-      <span id="timeDisplay" class="time-display">00:00 / 00:00</span>
-      <input type="range" id="seekBar" class="seek-bar" min="0" max="100" value="0">
-      <button id="btnSpeed" class="speed-btn">1x</button>
+    <!-- الخط الزمني Timeline -->
+    <div class="timeline-box">
+      <div class="timeline-track" id="timelineTrack">
+        <div class="timeline-fill" id="timelineFill"></div>
+        <div class="timeline-marker" id="timelineMarker"></div>
+      </div>
+      <div class="timeline-controls">
+        <button id="btnPlay" class="play-btn">▶</button>
+        <span id="timeDisplay" class="time-display">00:00 / 00:00</span>
+        <button id="btnSplit" class="btn-mini">✂️ تقسيم</button>
+        <button id="btnSpeed" class="speed-btn">1x</button>
+      </div>
     </div>
   </main>
 
-  <!-- لوحة AI -->
   <section class="ai-panel">
     <div class="ai-header">
-      <span>🤖 مدير المونتاج الذكي (AI Agent)</span>
+      <span>🤖 مدير المونتاج الذكي</span>
       <span class="ai-status" id="aiStatus">جاهز</span>
     </div>
-    <div class="ai-chat" id="aiChat">
-      <div class="ai-msg bot">مرحباً! اضغط "✨ مونتاج ذكي" أو اكتب أمرك مثل: "سينمائي + عنوان: عرض خاص"</div>
-    </div>
     <div class="ai-input-row">
-      <input type="text" id="aiInput" placeholder="اكتب أمر المونتاج بالعربية...">
-      <button id="aiSend" class="btn-gold">إرسال</button>
-    </div>
-    <div class="quick-prompts">
-      <button class="chip" data-prompt="سينمائي">🎞️ سينمائي</button>
-      <button class="chip" data-prompt="أبيض وأسود">⚫ أبيض وأسود</button>
-      <button class="chip" data-prompt="نيون">🌈 نيون</button>
-      <button class="chip" data-prompt="قص 3 ثواني">✂️ قص 3 ثواني</button>
-      <button class="chip" data-prompt="سرعة 2x">⏩ سرعة 2x</button>
+      <input type="text" id="aiInput" placeholder="اكتب أمرك: سينمائي، قص 3 ثواني، سرعة 2x...">
+      <button id="aiSend" class="btn-gold">تنفيذ</button>
     </div>
   </section>
 
-  <!-- أدوات CapCut السفلية -->
   <nav class="bottom-nav">
     <button class="nav-item active" data-tab="media">🎬<span>وسائط</span></button>
     <button class="nav-item" data-tab="text">🔤<span>نص</span></button>
@@ -87,6 +81,7 @@
   <div id="toast" class="toast"></div>
   <input type="file" id="fileInput" accept="video/*" hidden>
   <input type="file" id="audioInput" accept="audio/*" hidden>
+  <audio id="bgAudio" loop hidden></audio>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>

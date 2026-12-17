@@ -147,3 +147,28 @@ body {
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 .btn-share { background: #0ea5e9; color: #fff; }
+
+/* Timeline & CapCut extras */
+.timeline-box {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 6px;
+}
+.timeline-track {
+  position: relative; height: 26px; background: #1a1a1a;
+  border-radius: 6px; overflow: hidden; cursor: pointer;
+}
+.timeline-fill {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 100%;
+  background: linear-gradient(90deg, rgba(245,183,0,0.3), rgba(245,183,0,0.1));
+}
+.timeline-marker {
+  position: absolute; top: 0; bottom: 0; width: 3px; background: var(--gold);
+  left: 0%; pointer-events: none;
+}
+.timeline-controls { display: flex; align-items: center; gap: 8px; }
+.btn-mini {
+  background: #222; border: 1px solid var(--border); color: var(--gold);
+  padding: 6px 10px; border-radius: 6px; font-size: 12px;
+}
+.text-overlay { cursor: grab; user-select: none; }
+.icon-btn { background: #1c1c1c; border: 1px solid var(--border); color: #fff; padding: 6px 8px; border-radius: 8px; font-size: 14px; }
